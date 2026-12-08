@@ -42,14 +42,20 @@
     "prepublishOnly": "bun run build"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "1.4.5"
   },
   "peerDependencies": {
     "typescript": "^5.9.3"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "toml": "5.0.1",
+    "zod": "^4.6.7",
+    "effect": "4.0.0-beta.103"
+  },
   "dependencies": {
-    "@opencode-ai/plugin": "^1.14.46",
-    "@opencode-ai/sdk": "^1.14.46",
-    "zod": "^4.4.3"
+    "@opencode-ai/plugin": "^1.19.6",
+    "@opencode-ai/sdk": "^1.19.6",
+    "zod": "^4.6.7"
   }
 }
