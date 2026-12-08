@@ -2,6 +2,10 @@ import { describe, expect, test } from "bun:test"
 
 import { ComposeEnvironment, run } from "./docker/compose"
 
+// The CI image's loader version is unverified locally (Docker unavailable when
+// the dual export landed); CI runs this test, and the V2 path was verified on
+// the opencode v2.4.5 host instead. If this image turns out to be V1, this is
+// the V1 coverage and the host check stays the V2 proof.
 describe("opencode docker integration", () => {
   test("lists the default llama.cpp model after plugin install", () => {
     const compose = new ComposeEnvironment()

@@ -21,7 +21,7 @@ Instead of creating one provider per server, this plugin keeps one `local` provi
 - Includes supported default `127.0.0.1` targets automatically
 - Detects loaded models at runtime
 - Routes each model to the correct target URL
-- API key auth currently unsupported
+- oMLX Bearer key supported via `provider.local.options.apiKey`
 - Uses OpenCode global config, not project-local config
 
 ## Example
@@ -35,6 +35,23 @@ opencode plugin --global opencode-local-provider
 ```
 
 OpenCode will install the package and update the config for you.
+
+## OpenCode V2
+
+The plugin loads on OpenCode 1 and OpenCode 2 from the same install: the default
+export carries both the V1 `server` hook bundle and the V2 `setup` function.
+
+V2 behavior notes:
+
+- Targets added through "Add Custom Target" persist in plugin storage, not the
+  global config; declared `provider.local.options` still comes from
+  `opencode.json`.
+- Models re-probe on config and credential changes; the registry may take
+  ~30-45s to converge after a service start.
+- oMLX accepts a Bearer key via `provider.local.options.apiKey`.
+- Manual install from a checkout on V2: drop the built plugin into
+  `~/.config/opencode/plugins/<name>/` (auto-discovered). `opencode plugin add`
+  takes npm or Git specifiers, not filesystem paths.
 
 ## Provider Setup
 
@@ -53,7 +70,7 @@ If your local providers do not need auth, you can start using the `local` provid
 
 **Note: if oMLX has API authentication enabled in the web app settings, set a Bearer key via `provider.local.options.apiKey`; with auth disabled no key is needed.**
 
-**Note: API key authentication is currently unsupported.**
+**Note: only oMLX uses an API key today; other backends need none.**
 
 ## Custom Targets
 
@@ -67,7 +84,6 @@ This will prompt for:
 
 - a target ID, like `studio` or `remote-ollama`
 - the local provider URL
-- the API key (enter `none` since API keys are currently unsupported)
 
 The target is then stored in OpenCode global config.
 
@@ -120,7 +136,7 @@ The plugin stores explicit targets in OpenCode global config under the `local` p
 
 With `includeDefaults: true`, the built-in default `127.0.0.1` targets are also checked at runtime even though they are not written into config.
 
-**Note: API key authentication is currently unsupported.**
+**Note: only oMLX uses an API key today; other backends need none.**
 
 ## How Models Appear
 
@@ -138,7 +154,7 @@ Each generated model keeps its own target URL internally, so requests go to the 
 - Model detection is runtime-based, not static
 - If loaded models change in your local server, OpenCode will see the updated list on the next provider refresh
 - Built-in default `127.0.0.1` targets are enabled unless you set `includeDefaults` to `false`
-- **API key authentication is currently unsupported**
+- Only oMLX uses an API key (Bearer via `provider.local.options.apiKey`)
 
 ## Development
 
