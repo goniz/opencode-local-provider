@@ -61,20 +61,22 @@ const defaults = Object.fromEntries(
   ]),
 ) as Record<string, LocalTarget>
 
+export function parseTargets(raw: unknown): Record<string, LocalTarget> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {}
+  return Object.fromEntries(
+    Object.entries(raw)
+      .map(([id, item]) => {
+        const val = parseTargetConfig(item)
+        if (!val) return
+        return [id, val] as const
+      })
+      .filter((item): item is readonly [string, LocalTarget] => Boolean(item)),
+  )
+}
+
 export function getConfiguredTargets(provider?: Pick<Provider, "options">) {
-  const raw = provider?.options?.targets
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    const next = Object.fromEntries(
-      Object.entries(raw)
-        .map(([id, item]) => {
-          const val = parseTargetConfig(item)
-          if (!val) return
-          return [id, val] as const
-        })
-        .filter((item): item is readonly [string, LocalTarget] => Boolean(item)),
-    )
-    if (Object.keys(next).length) return next
-  }
+  const next = parseTargets(provider?.options?.targets)
+  if (Object.keys(next).length) return next
 
   const url = provider?.options?.baseURL
   if (typeof url === "string" && url) {

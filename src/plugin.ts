@@ -19,7 +19,7 @@ import { supportedProviderKinds } from "./providers"
 import { detect, probe } from "./probe"
 import { trimURL } from "./url"
 
-function validID(value: string) {
+export function validID(value: string) {
   return /^[a-z0-9][a-z0-9-_]*$/.test(value)
 }
 
