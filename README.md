@@ -22,7 +22,7 @@ Instead of creating one provider per server, this plugin keeps one `local` provi
 - Detects loaded models at runtime
 - Routes each model to the correct target URL
 - oMLX Bearer key supported via `provider.local.options.apiKey`
-- Uses OpenCode global config, not project-local config
+- Declared options come from `opencode.json`; auth-added targets persist in plugin storage
 
 ## Example
 
@@ -38,10 +38,10 @@ OpenCode will install the package and update the config for you.
 
 ## OpenCode V2
 
-The plugin loads on OpenCode 1 and OpenCode 2 from the same install: the default
-export carries both the V1 `server` hook bundle and the V2 `setup` function.
+The plugin targets OpenCode 2: the default export carries the V2 `setup`
+function (the V1 `server` hook is gone).
 
-V2 behavior notes:
+Behavior notes:
 
 - Targets added through "Add Custom Target" persist in plugin storage, not the
   global config; declared `provider.local.options` still comes from
@@ -49,7 +49,7 @@ V2 behavior notes:
 - Models re-probe on config and credential changes; the registry may take
   ~30-45s to converge after a service start.
 - oMLX accepts a Bearer key via `provider.local.options.apiKey`.
-- Manual install from a checkout on V2: drop the built plugin into
+- Manual install from a checkout: symlink the built repo into
   `~/.config/opencode/plugins/<name>/` (auto-discovered). `opencode plugin add`
   takes npm or Git specifiers, not filesystem paths.
 
@@ -74,18 +74,14 @@ If your local providers do not need auth, you can start using the `local` provid
 
 ## Custom Targets
 
-If you need non-default hosts or ports, use the CLI auth flow to add an explicit target:
-
-```bash
-opencode auth login --provider local --method "Add Custom Target"
-```
-
-This will prompt for:
+If you need non-default hosts or ports, add an explicit target through the
+"Add Custom Target" form in the provider settings. It asks for:
 
 - a target ID, like `studio` or `remote-ollama`
 - the local provider URL
 
-The target is then stored in OpenCode global config.
+The plugin probes the URL, detects its kind, and stores the target in plugin
+storage.
 
 You can also add explicit targets manually in config if needed:
 
@@ -113,7 +109,7 @@ The CLI custom-target method is the supported way to add explicit targets withou
 
 ## Resulting Config
 
-The plugin stores explicit targets in OpenCode global config under the `local` provider:
+Explicit targets can also be declared directly in `opencode.json` under the `local` provider:
 
 ```json
 {
@@ -184,11 +180,8 @@ Notes:
 - CI runs the same suite per provider via `.github/workflows/provider-tests.yml`.
 - If you change provider models or startup behavior, update `tests/docker/compose.providers.yml` and the Bun orchestration helpers in `tests/docker/` instead of duplicating those details here.
 
-Install it locally in OpenCode with a file path plugin entry, for example:
-
-```bash
-opencode plugin $PWD
-```
+Install it locally in OpenCode from a checkout: build, then symlink the repo
+into `~/.config/opencode/plugins/` (auto-discovered).
 
 ## License
 
