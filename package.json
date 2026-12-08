@@ -11,8 +11,7 @@
   "module": "./dist/index.js",
   "main": "./dist/index.js",
   "exports": {
-    ".": "./dist/index.js",
-    "./server": "./dist/index.js"
+    ".": "./dist/index.js"
   },
   "files": [
     "dist",
@@ -54,8 +53,6 @@
     "effect": "4.0.0-beta.103"
   },
   "dependencies": {
-    "@opencode-ai/plugin": "^1.19.6",
-    "@opencode-ai/sdk": "^1.19.6",
     "zod": "^4.6.7"
   }
 }

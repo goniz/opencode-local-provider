@@ -9,15 +9,19 @@ import {
   LOCAL_PROVIDER_ID,
   LOCAL_PROVIDER_NAME,
 } from "./constants"
-import { validID } from "./plugin"
 import { probe } from "./probe"
 import type { LocalModel, LocalTarget } from "./types"
 import { baseURL, trimURL } from "./url"
 
-// V2 core names the provider packages itself; the V1 @ai-sdk name is stale there.
+// V2 core names the provider package itself.
 export const PACKAGE = "@opencode/ai/providers/openai-compatible"
 export const STORAGE_KEY = "targets"
 export const PROBE_TIMEOUT_MS = 5000
+
+// Target IDs from the "Add Custom Target" form.
+export function validID(value: string) {
+  return /^[a-z0-9][a-z0-9-_]*$/.test(value)
+}
 
 // Structural V2 context: the published @opencode-ai/plugin v2 types lag the
 // host runtime (no provider/storage/event domains), so this mirrors what
@@ -141,7 +145,7 @@ export function buildModel(target: string, url: string, item: LocalModel, prev?:
   }
 }
 
-// V1 getConfiguredTargets semantics over the V2 declaration site: declared
+// getConfiguredTargets semantics over the V2 declaration site: declared
 // targets, then auth-stored ones (stored wins), legacy baseURL only when
 // nothing else is configured. Built-in defaults are layered on later by
 // getProviderTargets.
@@ -210,7 +214,7 @@ export async function setupV2(ctx: PluginContextV2): Promise<() => void> {
     const apiKey =
       (typeof declared.apiKey === "string" && declared.apiKey) ||
       (typeof settings.apiKey === "string" ? settings.apiKey : undefined)
-    // Promise.all keeps input order, like V1's probeModels.
+    // Promise.all keeps input order.
     const results = await Promise.all(
       Object.entries(targets).map(async ([id, item]) => {
         const found = await withTimeout(probe(item.url, item.kind, { apiKey }))
@@ -220,7 +224,8 @@ export async function setupV2(ctx: PluginContextV2): Promise<() => void> {
     captured = { entries: results.filter((item): item is CapturedTarget => Boolean(item)), configured, apiKey }
   }
 
-  // V1 authorize(): probe the entered URL and remember the target.
+  // The "Add Custom Target" form handler: probe the entered URL and remember
+  // the target.
   async function adoptTarget(): Promise<boolean> {
     const connection = await ctx.integration.connection.active(LOCAL_PROVIDER_ID)
     if (!connection) return false
