@@ -10,6 +10,7 @@ import {
 } from "./constants"
 import {
   getConfiguredTargets,
+  getProviderApiKey,
   getProviderTargets,
   saveProviderTarget,
 } from "./config"
@@ -29,7 +30,7 @@ async function probeModels(provider?: Pick<Provider, "options" | "models">) {
   const all = await Promise.all(
     Object.entries(list).map(async ([id, item]) => {
       try {
-        const found = await probe(item.url, item.kind)
+        const found = await probe(item.url, item.kind, { apiKey: getProviderApiKey(provider) })
         return buildConfig(id, item.url, found.models, (provider?.models ?? {}) as Record<string, never>)
       } catch {
         return {}

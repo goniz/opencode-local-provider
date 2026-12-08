@@ -1,4 +1,4 @@
-import type { LocalProviderKind } from "./types"
+import type { LocalProviderKind, ProbeOptions } from "./types"
 
 import { supportedProviders, supportedProviderKinds } from "./providers"
 import { rootURL } from "./url"
@@ -13,7 +13,7 @@ export async function detect(url: string): Promise<LocalProviderKind | null> {
   return null
 }
 
-export async function probe(url: string, kind?: LocalProviderKind) {
+export async function probe(url: string, kind?: LocalProviderKind, opts?: ProbeOptions) {
   const root = rootURL(url)
   const detected = await detect(root)
 
@@ -25,6 +25,6 @@ export async function probe(url: string, kind?: LocalProviderKind) {
 
   return {
     kind: detected,
-    models: await supportedProviders[detected].probe(root),
+    models: await supportedProviders[detected].probe(root, opts),
   }
 }

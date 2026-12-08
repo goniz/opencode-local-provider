@@ -51,7 +51,7 @@ Default targets are enabled automatically for these backends and ports:
 
 If your local providers do not need auth, you can start using the `local` provider immediately.
 
-**Note: oMLX requires API authentication to be disabled in the web app settings for the plugin to detect and probe models.**
+**Note: if oMLX has API authentication enabled in the web app settings, set a Bearer key via `provider.local.options.apiKey`; with auth disabled no key is needed.**
 
 **Note: API key authentication is currently unsupported.**
 
@@ -124,7 +124,7 @@ With `includeDefaults: true`, the built-in default `127.0.0.1` targets are also 
 
 ## How Models Appear
 
-Models are discovered dynamically from each configured target. (Only **loaded** models)
+Models are discovered dynamically from each configured target. For most backends only **loaded** models appear; oMLX is the exception — it loads models on demand, so its full llm/vlm inventory is listed.
 
 To avoid collisions, model IDs are prefixed with the target ID:
 

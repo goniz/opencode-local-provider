@@ -13,3 +13,7 @@ export type LocalTarget = {
   url: string
   kind?: LocalProviderKind
 }
+
+export type ProbeOptions = {
+  apiKey?: string
+}

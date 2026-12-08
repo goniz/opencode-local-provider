@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { LocalModel } from "../types"
+import type { LocalModel, ProbeOptions } from "../types"
 import type { ProviderImpl } from "./shared"
 
 const HealthSchema = z.object({
@@ -36,16 +36,18 @@ async function detect(url: string) {
   }
 }
 
-async function probe(url: string): Promise<LocalModel[]> {
+async function probe(url: string, opts?: ProbeOptions): Promise<LocalModel[]> {
   const res = await fetch(url + "/v1/models/status", {
     signal: AbortSignal.timeout(1000),
+    ...(opts?.apiKey ? { headers: { Authorization: `Bearer ${opts.apiKey}` } } : {}),
   })
   if (!res.ok) throw new Error(`oMLX probe failed: ${res.status}`)
   const body = StatusResponseSchema.parse(await res.json())
 
+  // oMLX loads models on demand, so the loaded flag is transient: list the
+  // full llm/vlm inventory instead of only what happens to be resident.
   return body.models
     .filter((m) => {
-      if (m.loaded !== true) return false
       const t = m.model_type ?? ""
       return t === "llm" || t === "vlm"
     })
