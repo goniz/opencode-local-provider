@@ -74,3 +74,10 @@ test("entry re-exports the ported internals", async () => {
   expect(mod.supportedProviderDefaultURLs.omlx).toBe("http://127.0.0.1:8000")
   expect(mod.supportedProviderKinds).toContain("omlx")
 })
+
+test("default export carries both loader shapes", async () => {
+  const mod = await import("../../src/index")
+
+  expect(typeof mod.default.server).toBe("function")
+  expect(typeof mod.default.setup).toBe("function")
+})

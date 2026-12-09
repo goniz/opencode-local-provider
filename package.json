@@ -41,6 +41,8 @@
     "prepublishOnly": "bun run build"
   },
   "devDependencies": {
+    "@opencode-ai/plugin": "^1.19.6",
+    "@opencode-ai/sdk": "^1.19.6",
     "@types/bun": "1.4.5"
   },
   "peerDependencies": {
