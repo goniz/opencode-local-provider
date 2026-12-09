@@ -38,14 +38,15 @@ OpenCode will install the package and update the config for you.
 
 ## OpenCode V2
 
-The plugin targets OpenCode 2: the default export carries the V2 `setup`
-function (the V1 `server` hook is gone).
+The plugin loads on OpenCode 1 and OpenCode 2 from the same install: the
+default export carries the V2 `setup` function alongside the V1 `server` hook
+bundle.
 
 Behavior notes:
 
-- Targets added through "Add Custom Target" persist in plugin storage, not the
-  global config; declared `provider.local.options` still comes from
-  `opencode.json`.
+- Targets added through "Add Custom Target" persist in plugin storage on V2 and
+  in the global config on V1; declared `provider.local.options` still comes
+  from `opencode.json`.
 - Models re-probe on config and credential changes; the registry may take
   ~30-45s to converge after a service start.
 - oMLX accepts a Bearer key via `provider.local.options.apiKey`.
