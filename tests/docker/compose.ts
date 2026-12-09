@@ -63,7 +63,7 @@ export class ComposeEnvironment {
     })
   }
 
-  serviceIP(service: string) {
+  private containerID(service: string) {
     const containerID = run(
       "docker",
       [
@@ -82,15 +82,26 @@ export class ComposeEnvironment {
 
     if (!containerID) throw new Error(`No running container found for service: ${service}`)
 
-    return run(
-      "docker",
-      ["inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", containerID],
-      this.env,
-    ).trim()
+    return containerID
   }
 
   serviceURL(service: string, port: number) {
-    return `http://${this.serviceIP(service)}:${port}`
+    // The published host port is the only address guaranteed routable from
+    // the test process (colima and other VM-backed docker hosts do not route
+    // container subnet IPs; CI and docker desktop do, and published ports
+    // work everywhere).
+    const hostPort = run(
+      "docker",
+      [
+        "inspect",
+        "-f",
+        `{{(index .NetworkSettings.Ports "${port}/tcp" 0).HostPort}}`,
+        this.containerID(service),
+      ],
+      this.env,
+    ).trim()
+
+    return `http://127.0.0.1:${hostPort}`
   }
 
   exec(service: string, script: string) {

@@ -1,26 +1,18 @@
 import type { Plugin } from "@opencode-ai/plugin"
 import type { Provider } from "@opencode-ai/sdk/v2"
-import pkg from "../package.json" with { type: "json" }
 
-import {
-  LOCAL_PROVIDER_ID,
-  LOCAL_PROVIDER_NAME,
-  LOCAL_PLUGIN_SERVICE,
-  OPENAI_COMPATIBLE_NPM,
-} from "./constants"
+import { LOCAL_PROVIDER_ID, LOCAL_PROVIDER_NAME, OPENAI_COMPATIBLE_NPM } from "./constants"
 import {
   getConfiguredTargets,
+  getProviderApiKey,
   getProviderTargets,
   saveProviderTarget,
+  type ProviderLike,
 } from "./config"
 import { buildConfig } from "./models"
-import { supportedProviderKinds } from "./providers"
-import { detect, probe } from "./probe"
+import { probe } from "./probe"
 import { trimURL } from "./url"
-
-function validID(value: string) {
-  return /^[a-z0-9][a-z0-9-_]*$/.test(value)
-}
+import { validID } from "./v2"
 
 async function probeModels(provider?: Pick<Provider, "options" | "models">) {
   const list = getProviderTargets(provider)
@@ -29,7 +21,7 @@ async function probeModels(provider?: Pick<Provider, "options" | "models">) {
   const all = await Promise.all(
     Object.entries(list).map(async ([id, item]) => {
       try {
-        const found = await probe(item.url, item.kind)
+        const found = await probe(item.url, item.kind, { apiKey: getProviderApiKey(provider) })
         return buildConfig(id, item.url, found.models, (provider?.models ?? {}) as Record<string, never>)
       } catch {
         return {}
@@ -40,20 +32,14 @@ async function probeModels(provider?: Pick<Provider, "options" | "models">) {
   return Object.assign({}, ...all)
 }
 
-export const LocalProviderPlugin: Plugin = async (ctx) => {
-  await ctx.client.app.log({
-    body: {
-      service: LOCAL_PLUGIN_SERVICE,
-      level: "info",
-      message: `Local Provider plugin loaded v${pkg.version}. Supported backends: ${supportedProviderKinds.join(", ")}`,
-    },
-  })
-
+// V1 loader surface: the `config` hook injects probed models into the
+// resolved config, the `auth` method adopts custom targets into global config.
+export const LocalProviderPluginV1: Plugin = async (ctx) => {
   return {
     config: async (cfg) => {
       cfg.provider ??= {}
       const provider = cfg.provider[LOCAL_PROVIDER_ID] ?? {}
-      const list = getConfiguredTargets(provider as Provider)
+      const list = getConfiguredTargets(provider as ProviderLike)
       const options = {
         ...provider.options,
         includeDefaults: provider.options?.includeDefaults ?? true,
@@ -115,15 +101,7 @@ export const LocalProviderPlugin: Plugin = async (ctx) => {
                 provider: LOCAL_PROVIDER_ID,
                 key: "",
               }
-            } catch (e) {
-              const errorMessage = e instanceof Error ? e.message : String(e)
-              await ctx.client.app.log({
-                body: {
-                  service: LOCAL_PLUGIN_SERVICE,
-                  level: "error",
-                  message: `Authorization failed: ${errorMessage}`,
-                },
-              })
+            } catch {
               return { type: "failed" as const }
             }
           },

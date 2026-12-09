@@ -1,16 +1,20 @@
-import type { PluginModule } from "@opencode-ai/plugin"
-
 import { LOCAL_PLUGIN_ID } from "./constants"
-import { LocalProviderPlugin } from "./plugin"
+import { LocalProviderPluginV1 } from "./v1"
+import { setupV2 } from "./v2"
 
 export * from "./constants"
-export * from "./plugin"
 export * from "./probe"
 export * from "./types"
+export * from "./url"
+export * from "./v2"
+export { parseTargets } from "./config"
+export { supportedProviderDefaultURLs, supportedProviderKinds, supportedProviders } from "./providers"
 
-const plugin: PluginModule = {
+// Dual-shape export: V1 loaders read `server`, V2 loaders read `setup`.
+const plugin = {
   id: LOCAL_PLUGIN_ID,
-  server: LocalProviderPlugin,
+  server: LocalProviderPluginV1,
+  setup: setupV2,
 }
 
 export default plugin

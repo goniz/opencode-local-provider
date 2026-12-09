@@ -18,6 +18,7 @@ const suites = [
     url: () => providerURLs.ollama!,
     modelID: process.env.OLLAMA_MODEL,
     expectedContext: 128,
+    apiKey: undefined,
   },
   {
     kind: "lmstudio",
@@ -25,7 +26,8 @@ const suites = [
     port: 1234,
     url: () => providerURLs.lmstudio!,
     modelID: process.env.LMSTUDIO_MODEL_ID,
-    expectedContext: 128,
+    expectedContext: 256,
+    apiKey: undefined,
   },
   {
     kind: "llamacpp",
@@ -34,6 +36,7 @@ const suites = [
     url: () => providerURLs.llamacpp!,
     modelID: process.env.LLAMACPP_MODEL_ID,
     expectedContext: 256,
+    apiKey: undefined,
   },
   {
     kind: "vllm",
@@ -42,6 +45,7 @@ const suites = [
     url: () => providerURLs.vllm!,
     modelID: process.env.VLLM_MODEL,
     expectedContext: 128,
+    apiKey: undefined,
   },
   {
     kind: "exo",
@@ -50,6 +54,7 @@ const suites = [
     url: () => providerURLs.exo!,
     modelID: process.env.EXO_MODEL,
     expectedContext: 128000,
+    apiKey: undefined,
   },
   {
     kind: "llamaswap",
@@ -58,6 +63,7 @@ const suites = [
     url: () => providerURLs.llamaswap!,
     modelID: process.env.LLAMASWAP_MODEL,
     expectedContext: 256,
+    apiKey: undefined,
   },
   {
     kind: "omlx",
@@ -65,7 +71,8 @@ const suites = [
     port: 8000,
     url: () => providerURLs.omlx!,
     modelID: process.env.OMLX_MODEL_ID,
-    expectedContext: 32768,
+    expectedContext: 40960,
+    apiKey: "test-key",
   },
   {
     kind: "mlxvlm",
@@ -74,6 +81,7 @@ const suites = [
     url: () => providerURLs.mlxvlm!,
     modelID: process.env.MLX_VLM_MODEL,
     expectedContext: 32768,
+    apiKey: undefined,
   },
 ] as const
 
@@ -99,11 +107,13 @@ test("supported providers list stays in sync", () => {
 })
 
 describe("provider integration", () => {
+  const probeOpts = (item: (typeof suites)[number]) => (item.apiKey ? { apiKey: item.apiKey } : undefined)
+
   for (const item of activeSuites) {
     test(`${item.kind} detects and probes from root url`, async () => {
       expect(await detect(item.url())).toBe(item.kind)
 
-      const result = await probe(item.url())
+      const result = await probe(item.url(), undefined, probeOpts(item))
       expect(result.kind).toBe(item.kind)
 
       const model = item.modelID ? result.models.find((entry) => entry.id === item.modelID) : result.models[0]
@@ -115,7 +125,7 @@ describe("provider integration", () => {
     }, 120_000)
 
     test(`${item.kind} reports the expected context length`, async () => {
-      const result = await probe(item.url(), undefined, item.kind)
+      const result = await probe(item.url(), item.kind, probeOpts(item))
 
       const model = item.modelID ? result.models.find((entry) => entry.id === item.modelID) : result.models[0]
 
@@ -126,7 +136,7 @@ describe("provider integration", () => {
     test(`${item.kind} detects and probes from /v1 url`, async () => {
       expect(await detect(`${item.url()}/v1`)).toBe(item.kind)
 
-      const result = await probe(`${item.url()}/v1`)
+      const result = await probe(`${item.url()}/v1`, undefined, probeOpts(item))
       expect(result.kind).toBe(item.kind)
       if (item.modelID) {
         expect(result.models.some((entry) => entry.id === item.modelID)).toBe(true)
@@ -136,7 +146,7 @@ describe("provider integration", () => {
     }, 120_000)
 
     test(`${item.kind} probes when kind is supplied`, async () => {
-      const result = await probe(item.url(), undefined, item.kind)
+      const result = await probe(item.url(), item.kind, probeOpts(item))
       expect(result.kind).toBe(item.kind)
       if (item.modelID) {
         expect(result.models.some((entry) => entry.id === item.modelID)).toBe(true)

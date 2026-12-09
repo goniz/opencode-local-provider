@@ -9,6 +9,8 @@ services:
     volumes:
       - ./ollama-entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["bash", "/entrypoint.sh"]
+    ports:
+      - "127.0.0.1::11434"
     healthcheck:
       test: ["CMD-SHELL", "ollama ps | grep -q \"LFM2.5-350M-GGUF\""]
       interval: 10s
@@ -21,10 +23,12 @@ services:
     environment:
       LMSTUDIO_MODEL: liquid/lfm2.5-350m
       LMSTUDIO_MODEL_ID: lfm2.5-350m
-      LMSTUDIO_CONTEXT: 128
+      LMSTUDIO_CONTEXT: 256
     volumes:
       - ./lmstudio-entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["bash", "/entrypoint.sh"]
+    ports:
+      - "127.0.0.1::1234"
     healthcheck:
       test:
         [
@@ -44,6 +48,8 @@ services:
     volumes:
       - ./llamacpp-entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["bash", "/entrypoint.sh"]
+    ports:
+      - "127.0.0.1::8080"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/v1/models | grep -q 'LFM2.5-350M'"]
       interval: 10s
@@ -67,17 +73,23 @@ services:
       - mkdir -p /tmp/opencode-test && while :; do sleep 3600; done
 
   vllm:
-    image: vllm/vllm-openai-cpu:latest-x86_64
+    # Multi-arch (amd64+arm64): the -x86_64-only tag deadlocks under
+    # Rosetta/QEMU emulation on arm hosts. vllm 0.35 needs >64MiB /dev/shm.
+    image: vllm/vllm-openai-cpu:latest
+    shm_size: 512m
     command:
       - --host=0.0.0.0
       - --port=8000
       - --dtype=auto
       - --max-model-len=128
       - --no-enable-prefix-caching
+      - --enforce-eager
       - --trust-remote-code
       - Qwen/Qwen2.5-0.5B-Instruct
     environment:
       VLLM_CPU_KVCACHE_SPACE: 1
+    ports:
+      - "127.0.0.1::8000"
     healthcheck:
       test:
         [
@@ -98,6 +110,8 @@ services:
     volumes:
       - ./llamaswap-entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["bash", "/entrypoint.sh"]
+    ports:
+      - "127.0.0.1::8080"
     healthcheck:
       test:
         [
@@ -116,19 +130,22 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/goniz/opencode-local-provider/provider-tests-omlx:buildcache
       cache_to:
-        - type=registry,ref=ghcr.io/goniz/opencode-local-provider/provider-tests-omlx:buildcache,mode=min
+        - type=registry,ref=ghcr.io/goniz/opencode-local-provider/provider-tests-omlx:buildcache,mode=min,ignore-error=true
     environment:
       OMLX_MODEL: mlx-community/Qwen3-0.6B-4bit
       OMLX_MODEL_ID: qwen3-0.6b
       OMLX_PORT: 8000
+      OMLX_API_KEY: test-key
     volumes:
       - ./omlx-entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["bash", "/entrypoint.sh"]
+    ports:
+      - "127.0.0.1::8000"
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "curl -fsS http://127.0.0.1:8000/v1/models/status | python3 -c \"import json,sys; data=json.load(sys.stdin); assert any(m.get('id')=='qwen3-0.6b' and m.get('loaded') for m in data.get('models',[]))\"",
+          "curl -fsS -H \"Authorization: Bearer $${OMLX_API_KEY}\" http://127.0.0.1:8000/v1/models/status | python3 -c \"import json,sys; data=json.load(sys.stdin); assert any(m.get('id')=='qwen3-0.6b' and m.get('loaded') for m in data.get('models',[]))\"",
         ]
       interval: 10s
       timeout: 10s
@@ -142,13 +159,15 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/goniz/opencode-local-provider/provider-tests-mlxvlm:buildcache
       cache_to:
-        - type=registry,ref=ghcr.io/goniz/opencode-local-provider/provider-tests-mlxvlm:buildcache,mode=min
+        - type=registry,ref=ghcr.io/goniz/opencode-local-provider/provider-tests-mlxvlm:buildcache,mode=min,ignore-error=true
     environment:
       MLX_VLM_MODEL: mlx-community/Qwen2-VL-2B-Instruct-4bit
       MLX_VLM_PORT: 8080
     volumes:
       - ./mlx-vlm-entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["bash", "/entrypoint.sh"]
+    ports:
+      - "127.0.0.1::8080"
     healthcheck:
       test:
         [
@@ -167,13 +186,15 @@ services:
       cache_from:
         - type=registry,ref=ghcr.io/goniz/opencode-local-provider/provider-tests-exo:buildcache
       cache_to:
-        - type=registry,ref=ghcr.io/goniz/opencode-local-provider/provider-tests-exo:buildcache,mode=min
+        - type=registry,ref=ghcr.io/goniz/opencode-local-provider/provider-tests-exo:buildcache,mode=min,ignore-error=true
     environment:
       EXO_MODEL: LiquidAI/LFM2.5-350M-MLX-4bit
       EXO_PORT: 52415
     volumes:
       - ./exo-entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["bash", "/entrypoint.sh"]
+    ports:
+      - "127.0.0.1::52415"
     healthcheck:
       test:
         [

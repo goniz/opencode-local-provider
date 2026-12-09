@@ -21,8 +21,8 @@ Instead of creating one provider per server, this plugin keeps one `local` provi
 - Includes supported default `127.0.0.1` targets automatically
 - Detects loaded models at runtime
 - Routes each model to the correct target URL
-- API key auth currently unsupported
-- Uses OpenCode global config, not project-local config
+- oMLX Bearer key supported via `provider.local.options.apiKey`
+- Declared options come from `opencode.json`; auth-added targets persist in plugin storage
 
 ## Example
 
@@ -35,6 +35,24 @@ opencode plugin --global opencode-local-provider
 ```
 
 OpenCode will install the package and update the config for you.
+
+## OpenCode V2
+
+The plugin loads on OpenCode 1 and OpenCode 2 from the same install: the
+default export carries the V2 `setup` function alongside the V1 `server` hook
+bundle.
+
+Behavior notes:
+
+- Targets added through "Add Custom Target" persist in plugin storage on V2 and
+  in the global config on V1; declared `provider.local.options` still comes
+  from `opencode.json`.
+- Models re-probe on config and credential changes; the registry may take
+  ~30-45s to converge after a service start.
+- oMLX accepts a Bearer key via `provider.local.options.apiKey`.
+- Manual install from a checkout: symlink the built repo into
+  `~/.config/opencode/plugins/<name>/` (auto-discovered). `opencode plugin add`
+  takes npm or Git specifiers, not filesystem paths.
 
 ## Provider Setup
 
@@ -51,25 +69,20 @@ Default targets are enabled automatically for these backends and ports:
 
 If your local providers do not need auth, you can start using the `local` provider immediately.
 
-**Note: oMLX requires API authentication to be disabled in the web app settings for the plugin to detect and probe models.**
+**Note: if oMLX has API authentication enabled in the web app settings, set a Bearer key via `provider.local.options.apiKey`; with auth disabled no key is needed.**
 
-**Note: API key authentication is currently unsupported.**
+**Note: only oMLX uses an API key today; other backends need none.**
 
 ## Custom Targets
 
-If you need non-default hosts or ports, use the CLI auth flow to add an explicit target:
-
-```bash
-opencode auth login --provider local --method "Add Custom Target"
-```
-
-This will prompt for:
+If you need non-default hosts or ports, add an explicit target through the
+"Add Custom Target" form in the provider settings. It asks for:
 
 - a target ID, like `studio` or `remote-ollama`
 - the local provider URL
-- the API key (enter `none` since API keys are currently unsupported)
 
-The target is then stored in OpenCode global config.
+The plugin probes the URL, detects its kind, and stores the target in plugin
+storage.
 
 You can also add explicit targets manually in config if needed:
 
@@ -97,7 +110,7 @@ The CLI custom-target method is the supported way to add explicit targets withou
 
 ## Resulting Config
 
-The plugin stores explicit targets in OpenCode global config under the `local` provider:
+Explicit targets can also be declared directly in `opencode.json` under the `local` provider:
 
 ```json
 {
@@ -120,11 +133,11 @@ The plugin stores explicit targets in OpenCode global config under the `local` p
 
 With `includeDefaults: true`, the built-in default `127.0.0.1` targets are also checked at runtime even though they are not written into config.
 
-**Note: API key authentication is currently unsupported.**
+**Note: only oMLX uses an API key today; other backends need none.**
 
 ## How Models Appear
 
-Models are discovered dynamically from each configured target. (Only **loaded** models)
+Models are discovered dynamically from each configured target. For most backends only **loaded** models appear; oMLX is the exception — it loads models on demand, so its full llm/vlm inventory is listed.
 
 To avoid collisions, model IDs are prefixed with the target ID:
 
@@ -138,7 +151,7 @@ Each generated model keeps its own target URL internally, so requests go to the 
 - Model detection is runtime-based, not static
 - If loaded models change in your local server, OpenCode will see the updated list on the next provider refresh
 - Built-in default `127.0.0.1` targets are enabled unless you set `includeDefaults` to `false`
-- **API key authentication is currently unsupported**
+- Only oMLX uses an API key (Bearer via `provider.local.options.apiKey`)
 
 ## Development
 
@@ -168,11 +181,8 @@ Notes:
 - CI runs the same suite per provider via `.github/workflows/provider-tests.yml`.
 - If you change provider models or startup behavior, update `tests/docker/compose.providers.yml` and the Bun orchestration helpers in `tests/docker/` instead of duplicating those details here.
 
-Install it locally in OpenCode with a file path plugin entry, for example:
-
-```bash
-opencode plugin $PWD
-```
+Install it locally in OpenCode from a checkout: build, then symlink the repo
+into `~/.config/opencode/plugins/` (auto-discovered).
 
 ## License
 
