@@ -19,7 +19,11 @@ echo "Model downloaded to ${MODEL_PATH}"
 
 # Start oMLX
 echo "Starting oMLX..."
-omlx serve --model-dir "${MODEL_DIR}" --host 0.0.0.0 --port "${OMLX_PORT}" --no-cache &
+API_KEY_ARGS=()
+if [ -n "${OMLX_API_KEY:-}" ]; then
+  API_KEY_ARGS=(--api-key "${OMLX_API_KEY}")
+fi
+omlx serve --model-dir "${MODEL_DIR}" --host 0.0.0.0 --port "${OMLX_PORT}" "${API_KEY_ARGS[@]}" --no-cache &
 omlx_pid=$!
 
 cleanup() {
@@ -36,8 +40,13 @@ echo "oMLX server is ready"
 
 # Trigger model loading with a chat completion request
 echo "Loading model ${OMLX_MODEL_ID}..."
+AUTH_HEADER=()
+if [ -n "${OMLX_API_KEY:-}" ]; then
+  AUTH_HEADER=(-H "Authorization: Bearer ${OMLX_API_KEY}")
+fi
 curl -fsS "http://127.0.0.1:${OMLX_PORT}/v1/chat/completions" \
   -H "Content-Type: application/json" \
+  "${AUTH_HEADER[@]}" \
   -d "{\"model\": \"${OMLX_MODEL_ID}\", \"messages\": [{\"role\": \"user\", \"content\": \"hi\"}], \"max_tokens\": 1}" \
   >/dev/null 2>&1 || echo "Model loading triggered (first request may fail while loading)"
 
