@@ -15,7 +15,20 @@ export async function detect(url: string): Promise<LocalProviderKind | null> {
 
 export async function probe(url: string, kind?: LocalProviderKind) {
   const root = rootURL(url)
-  const detected = await detect(root)
+  let detected: LocalProviderKind | null
+
+  if (kind) {
+    // An explicitly named backend gets first refusal, so an empty inventory
+    // can be accepted for the configured kind without letting automatic
+    // discovery claim every empty OpenAI-compatible catalog.
+    detected = (await supportedProviders[kind].detect(root, { explicit: true })) ? kind : null
+    if (!detected) {
+      const found = await detect(root)
+      if (found) throw new Error(`Expected ${kind} at ${url} but detected ${found}`)
+    }
+  } else {
+    detected = await detect(root)
+  }
 
   if (!detected) throw new Error(`No supported local provider detected at: ${url}`)
 
